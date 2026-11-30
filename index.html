@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vishnu — Somehow, I Ended Up Building Things</title>
+<style>
+  /* ===== matvoyce-style kinetic type portfolio =====
+     ONE clean background. Bold dark type on cream. Exaggerated springy
+     motion + playful cartoon SVG characters. No 3D, no CDN. */
+
+  /* Vendored Space Grotesk — geometric, confident, playful (Zscaler-safe, local) */
+  @font-face { font-family:"Space Grotesk"; src:url("lib/fonts/sg-400.woff2") format("woff2"); font-weight:400; font-display:swap; }
+  @font-face { font-family:"Space Grotesk"; src:url("lib/fonts/sg-500.woff2") format("woff2"); font-weight:500; font-display:swap; }
+  @font-face { font-family:"Space Grotesk"; src:url("lib/fonts/sg-600.woff2") format("woff2"); font-weight:600; font-display:swap; }
+  @font-face { font-family:"Space Grotesk"; src:url("lib/fonts/sg-700.woff2") format("woff2"); font-weight:700; font-display:swap; }
+
+  :root {
+    --ink:    #141414;
+    --paper:  #f4f0e8;   /* the ONE background, never changes */
+    --accent: #ff5d2e;   /* a single warm accent, used sparingly */
+    --font-display: "Space Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+
+  body {
+    font-family: var(--font-display);
+    background: var(--paper);            /* fixed, no color switching */
+    color: var(--ink);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* subtle paper grain, static */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    opacity: 0.04; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  }
+
+  /* === Fixed top bar === */
+  .topbar {
+    position: fixed; inset: 0 0 auto 0; z-index: 60;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 20px 28px; color: var(--ink); pointer-events: none;
+  }
+  .topbar .brand { font-weight: 700; font-size: 20px; letter-spacing: -0.02em; pointer-events: auto; }
+  .topbar .status {
+    font-size: 12px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.12em; display: flex; gap: 8px; align-items: center;
+  }
+  .topbar .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent);
+                 animation: blink 1.4s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.25} }
+
+  /* === progress rail === */
+  .rail { position: fixed; left: 0; top: 0; height: 4px; width: 0%;
+          background: var(--accent); z-index: 70; }
+
+  /* === Section scaffolding === */
+  section {
+    min-height: 100vh; min-height: 100svh;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: clamp(72px, 12vh, 140px) 7vw; position: relative; z-index: 2;
+  }
+
+  .eyebrow {
+    font-size: clamp(12px, 1.1vw, 15px); font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.3em;
+    opacity: 0.55; margin-bottom: 1.2rem;
+  }
+
+  /* Big kinetic headline — ONE simple bold style, dark on cream.
+     Each word wraps in .w > span for bounce. */
+  .kinetic {
+    font-weight: 700;
+    /* min(vw, vh) keeps it inside the frame on ultrawide AND tall/portrait screens */
+    font-size: clamp(2.4rem, min(11vw, 20vh), 11rem);
+    overflow-wrap: break-word;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+  }
+  /* mask box is padded (and offset with negative margin) so tall glyphs aren't shaved;
+     JS adds .live after the entrance to drop the mask entirely so hover never clips */
+  .kinetic .w { display: inline-block; overflow: hidden; vertical-align: top;
+                padding: 0.14em 0.06em; margin: -0.14em -0.06em; }
+  .kinetic .w.live, #hero .huge .row.live { overflow: visible; }
+  .kinetic .w > span { display: inline-block; will-change: transform; transform-origin: 50% 100%; }
+  /* per-letter wrapper for cursor-reactive hover physics */
+  .kinetic .ltr { display: inline-block; will-change: transform; transform-origin: 50% 100%; }
+
+  .sub {
+    margin-top: 1.6rem; max-width: 46ch;
+    font-size: clamp(1rem, 1.6vw, 1.4rem);
+    font-weight: 600; line-height: 1.4; opacity: 0.8;
+  }
+
+  /* === Hero === */
+  #hero { justify-content: center; }
+  #hero .huge {
+    font-weight: 700; line-height: 0.82; letter-spacing: -0.04em;
+    text-transform: uppercase; font-size: clamp(2.6rem, min(15vw, 17vh), 15rem);
+  }
+  #hero .huge .row { display: block; overflow: hidden; padding: 0.1em 0.06em; margin: -0.1em -0.06em; }
+  #hero .huge .row > span { display: inline-block; will-change: transform; transform-origin: 50% 100%; }
+  #hero .huge .ltr { display: inline-block; will-change: transform; transform-origin: 50% 100%; }
+  #hero .tagline {
+    margin-top: 2.2rem; font-size: clamp(1rem, 1.8vw, 1.5rem);
+    font-weight: 700; max-width: 40ch; opacity: 0.82;
+  }
+  .scrollcue {
+    position: absolute; bottom: 5vh; left: 7vw;
+    font-size: 12px; font-weight: 800; letter-spacing: 0.25em;
+    text-transform: uppercase; opacity: 0.6;
+  }
+  .scrollcue .arrow { display: inline-block; animation: bob 1.3s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(7px)} }
+
+  /* === Stat / counter blocks (slot-machine reels) === */
+  .stats { display: flex; flex-wrap: wrap; gap: clamp(2rem, 6vw, 6rem); margin-top: 2.5rem; }
+  .stat .num {
+    font-weight: 700; font-size: clamp(3rem, 9vw, 8rem); line-height: 1;
+    letter-spacing: -0.03em; display: flex; align-items: flex-end;
+  }
+  .stat .label {
+    margin-top: 0.6rem; font-size: clamp(0.8rem, 1.1vw, 1rem);
+    font-weight: 800; text-transform: uppercase; letter-spacing: 0.14em; opacity: 0.65;
+  }
+  .reel { display: inline-block; height: 1em; overflow: hidden; vertical-align: bottom; }
+  .reel .strip { display: flex; flex-direction: column; will-change: transform; }
+  .reel .strip span { height: 1em; line-height: 1; display: block; }
+
+  /* === playful sticker pills — ONE consistent style (no odd colors) === */
+  .sticker {
+    position: absolute; font-weight: 700; text-transform: uppercase;
+    font-size: clamp(0.75rem, 1.1vw, 1rem);
+    padding: 0.5em 0.9em; border-radius: 999px; border: 3px solid var(--ink);
+    background: #fff; color: var(--ink); will-change: transform;
+    box-shadow: 4px 4px 0 var(--ink); z-index: 4;
+  }
+
+  /* === cartoon characters (inline SVG), bounce physics in JS === */
+  .toon { position: absolute; z-index: 3; will-change: transform; cursor: pointer; }
+  /* characters scale with the viewport instead of fixed pixels */
+  .toon svg { display: block; overflow: visible; width: clamp(72px, min(11vw, 20vh), 170px); height: auto; }
+
+  /* read-more button + clickable headlines */
+  [data-detail] { cursor: pointer; }
+  .more {
+    margin-top: 1.4rem; align-self: flex-start; position: relative; z-index: 5;
+    font: 700 clamp(0.8rem, 1.2vw, 1rem)/1 var(--font-display); text-transform: uppercase;
+    letter-spacing: 0.08em; padding: 0.85em 1.4em; border-radius: 999px;
+    border: 3px solid var(--ink); background: var(--accent); color: var(--ink);
+    box-shadow: 4px 4px 0 var(--ink); cursor: pointer;
+  }
+  .more:hover { background: #ffd23f; }
+  .more:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 var(--ink); }
+
+  /* === detail panel === */
+  #detail-scrim { position: fixed; inset: 0; z-index: 110; background: rgba(20,20,20,.45);
+    opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
+  #detail-scrim.open { opacity: 1; visibility: visible; }
+  #detail { position: fixed; top: 0; right: 0; height: 100%; height: 100dvh;
+    width: min(620px, 100vw); z-index: 120; background: var(--paper);
+    border-left: 4px solid var(--ink); display: flex; flex-direction: column;
+    transform: translateX(105%); transition: transform .55s cubic-bezier(.2,1.2,.3,1); }
+  #detail.open { transform: translateX(0); }
+  #detail .d-head { padding: 22px 28px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 3px solid var(--ink); }
+  #detail .d-back { font: 700 0.9rem/1 var(--font-display); text-transform: uppercase; letter-spacing: .08em;
+    padding: .8em 1.3em; border: 3px solid var(--ink); border-radius: 999px; background: #fff;
+    box-shadow: 3px 3px 0 var(--ink); cursor: pointer; color: var(--ink); }
+  #detail .d-back:hover { background: var(--accent); }
+  #detail .d-num { font-weight: 700; letter-spacing: .2em; opacity: .5; font-size: .8rem; }
+  #detail .d-body { padding: 28px 28px 56px; overflow-y: auto; overscroll-behavior: contain; flex: 1; }
+  #detail .d-tag { font-size: .75rem; font-weight: 800; letter-spacing: .25em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 14px; }
+  #detail .d-title { font-weight: 700; text-transform: uppercase; letter-spacing: -0.03em;
+    font-size: clamp(2rem, 6vw, 3.6rem); line-height: .95; margin-bottom: 22px; overflow-wrap: break-word; }
+  #detail .d-body p { font-size: clamp(1rem, 1.3vw, 1.1rem); line-height: 1.65; font-weight: 500;
+    margin-bottom: 16px; opacity: .88; }
+  #detail .d-body p strong { font-weight: 700; opacity: 1; }
+  #detail .d-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 8px; }
+  #detail .d-chips span { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    border: 2.5px solid var(--ink); border-radius: 999px; padding: .55em 1em; background: #fff; }
+
+  /* ===== RESPONSIVE: portrait / phones / short & ultrawide screens ===== */
+  @media (max-aspect-ratio: 1/1), (max-width: 760px) {
+    section { padding: 96px 7vw 72px; }
+    .kinetic { font-size: clamp(2.4rem, 15vw, 6rem); }
+    #hero .huge { font-size: clamp(2.6rem, 17vw, 7rem); }
+    .sub { max-width: 100%; }
+    .topbar { padding: 14px 18px; }
+    .topbar .status { display: none; }
+    /* characters sit small in the top-right corner, out of the text's way */
+    .toon { top: 11% !important; bottom: auto !important; right: 5% !important; left: auto !important; opacity: .9; }
+    .toon svg { width: clamp(60px, 20vw, 110px); }
+    #hero .toon { top: auto !important; bottom: 9% !important; left: auto !important; }
+    #st2 { display: none; }
+    .sticker { font-size: .7rem; }
+    .stats { gap: 1.6rem; }
+    .stat .num { font-size: clamp(2.6rem, 16vw, 5rem); }
+    .scrollcue { left: 7vw; }
+    /* fewer, fainter doodles so small screens don't get cluttered */
+    #doodles .d:nth-child(even) { display: none; }
+    #doodles { opacity: .6; }
+    #detail { width: 100vw; border-left: 0; }
+    #detail .d-head { padding: 16px 18px; }
+    #detail .d-body { padding: 22px 18px 56px; }
+  }
+  /* short landscape (phones on their side, small laptops) */
+  @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+    section { padding: 70px 7vw 40px; min-height: 0; }
+    .kinetic { font-size: clamp(2rem, 16vh, 5rem); }
+    #hero .huge { font-size: clamp(2rem, 15vh, 6rem); }
+    .toon svg { width: clamp(56px, 18vh, 90px); }
+    #doodles .d:nth-child(3n) { display: none; }
+  }
+  /* very wide screens: keep line length sane */
+  @media (min-aspect-ratio: 21/9) { .sub { max-width: 52ch; } section { padding-inline: 10vw; } }
+  /* big screens */
+  @media (min-width: 1800px) { .sub { font-size: 1.6rem; } }
+
+  /* === doodle layer: hand-drawn vector squiggles / loaders behind the type === */
+  #doodles { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+  .doodle-host .d { position: absolute; will-change: transform; }
+  .doodle-host svg { display: block; overflow: visible; }
+  .doodle-host .stroke { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  /* panel copy sits behind the story text */
+  .d-doodles { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; opacity: .55; }
+  #detail .d-head, #detail .d-body { position: relative; z-index: 1; }
+
+  .links { display: flex; flex-wrap: wrap; gap: 1.2rem; margin-top: 2.2rem; position: relative; z-index: 5; }
+  .links a {
+    font-weight: 700; text-transform: uppercase; font-size: clamp(1rem, 1.8vw, 1.5rem);
+    padding: 0.6em 1.2em; border-radius: 999px; border: 3px solid var(--ink);
+    background: #fff; color: var(--ink); text-decoration: none;
+    box-shadow: 4px 4px 0 var(--ink); transition: transform .15s;
+  }
+  .links a:hover { background: var(--accent); }
+
+  .hint { margin-top: 1rem; font-size: 12px; font-weight: 800;
+          letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.5; }
+
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+  <div id="doodles" class="doodle-host" aria-hidden="true"></div>
+  <div class="rail" id="rail"></div>
+
+  <div class="topbar">
+    <div class="brand">VISHNU★</div>
+    <div class="status"><span class="dot"></span> OPEN TO BUILD</div>
+  </div>
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="huge" id="heroType">
+      <span class="row"><span>SOMEHOW,</span></span>
+      <span class="row"><span>I ENDED UP</span></span>
+      <span class="row"><span>BUILDING</span></span>
+      <span class="row"><span>THINGS.</span></span>
+    </div>
+    <div class="tagline" data-fade>Engineer &amp; builder — automation, infrastructure, and the occasional AI experiment. This is how I got here.</div>
+    <div class="scrollcue"><span class="arrow">↓</span> SCROLL</div>
+
+    <div class="sticker" id="st1" style="top:15%; right:9%;">★ hello</div>
+    <div class="sticker" id="st2" style="bottom:20%; right:15%;">no plan, mostly</div>
+
+    <!-- cartoon: bouncing blob with eyes -->
+    <div class="toon" data-toon="blob" style="top:20%; left:6%;">
+      <svg width="120" height="120" viewBox="0 0 120 120">
+        <path d="M60 8 C92 8 112 32 112 62 C112 96 88 112 60 112 C30 112 8 94 8 62 C8 30 30 8 60 8Z" fill="#ff5d2e" stroke="#141414" stroke-width="5"/>
+        <circle cx="46" cy="56" r="11" fill="#fff" stroke="#141414" stroke-width="4"/>
+        <circle cx="78" cy="56" r="11" fill="#fff" stroke="#141414" stroke-width="4"/>
+        <circle class="pupil" cx="46" cy="58" r="4.5" fill="#141414"/>
+        <circle class="pupil" cx="78" cy="58" r="4.5" fill="#141414"/>
+        <path d="M44 82 Q60 96 76 82" fill="none" stroke="#141414" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- CH 1 -->
+  <section id="ch1">
+    <div class="eyebrow" data-fade>Chapter I · The Beginning</div>
+    <h1 class="kinetic" data-split data-detail="d2018">It wasn't planned.</h1>
+    <p class="sub" data-fade>ECE at NIE Mysuru, then a graduate engineer badge at Thales. No roadmap — just a habit of poking at things until they worked.</p>
+
+    <!-- cartoon: star with a face -->
+    <div class="toon" data-toon="star" style="top:22%; right:10%;">
+      <svg width="110" height="110" viewBox="0 0 110 110">
+        <path d="M55 6 L68 40 L104 42 L75 65 L86 100 L55 79 L24 100 L35 65 L6 42 L42 40Z" fill="#ffd23f" stroke="#141414" stroke-width="5" stroke-linejoin="round"/>
+        <circle cx="46" cy="55" r="4" fill="#141414"/>
+        <circle cx="64" cy="55" r="4" fill="#141414"/>
+        <path d="M45 66 Q55 74 65 66" fill="none" stroke="#141414" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- CH 2 · OTA -->
+  <section id="chOta">
+    <div class="eyebrow" data-fade>Chapter II · Aug 2022 · Thales India</div>
+    <h1 class="kinetic" data-split data-detail="dota">Over the air.</h1>
+    <p class="sub" data-fade>OTA updates for in-flight systems, so field technicians do less by hand and more of the work just arrives.</p>
+
+    <!-- cartoon: little tower beaming waves -->
+    <div class="toon" data-toon="tower" style="top:20%; right:9%;">
+      <svg width="120" height="130" viewBox="0 0 120 130">
+        <path d="M60 40 L30 122 M60 40 L90 122 M42 90 H78" fill="none" stroke="#141414" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="60" cy="34" r="16" fill="#2fd38b" stroke="#141414" stroke-width="5"/>
+        <circle cx="54" cy="32" r="2.8" fill="#141414"/><circle cx="66" cy="32" r="2.8" fill="#141414"/>
+        <path d="M53 40 Q60 46 67 40" fill="none" stroke="#141414" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M30 16 Q60 -6 90 16" fill="none" stroke="#ff5d2e" stroke-width="5" stroke-linecap="round"/>
+        <path d="M18 6 Q60 -26 102 6" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- CH 3 (counter) -->
+  <section id="ch2">
+    <div class="eyebrow" data-fade>Chapter III · Automation</div>
+    <h1 class="kinetic" data-split data-detail="dauto">Automate everything.</h1>
+    <p class="sub" data-fade>Manual test cycles that ate whole days became one-click workflows. Python, Behave, Cucumber, Jira Xray.</p>
+    <div class="stats">
+      <div class="stat">
+        <div class="num" data-count="168" data-suffix="h"></div>
+        <div class="label">Manual, before</div>
+      </div>
+      <div class="stat">
+        <div class="num" data-count="3" data-suffix="h"></div>
+        <div class="label">Automated, after</div>
+      </div>
+    </div>
+    <div class="hint" data-fade>weeks → hours</div>
+
+    <!-- cartoon: winking arrow guy -->
+    <div class="toon" data-toon="arrow" style="bottom:18%; right:9%;">
+      <svg width="130" height="90" viewBox="0 0 130 90">
+        <path d="M10 45 L95 45" stroke="#141414" stroke-width="7" stroke-linecap="round"/>
+        <path d="M80 24 L104 45 L80 66" fill="none" stroke="#141414" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="40" cy="30" r="13" fill="#2fd38b" stroke="#141414" stroke-width="4"/>
+        <path d="M34 30 Q40 25 46 30" fill="none" stroke="#141414" stroke-width="3.5" stroke-linecap="round"/>
+        <circle cx="40" cy="31" r="2.6" fill="#141414"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- CH 4 · Pipelines -->
+  <section id="chPipe">
+    <div class="eyebrow" data-fade>Chapter IV · SPARC · Kafka · Elasticsearch</div>
+    <h1 class="kinetic" data-split data-detail="dpipe">Pipelines &amp; DevOps.</h1>
+    <p class="sub" data-fade>Jenkins, Docker, Bitbucket to GitLab. Builds that run themselves and data that flows where it should.</p>
+
+    <!-- cartoon: gear with a face -->
+    <div class="toon" data-toon="gear" style="top:18%; right:11%;">
+      <svg width="130" height="130" viewBox="0 0 130 130">
+        <path d="M65 8 L76 8 L79 24 L90 29 L103 19 L111 27 L101 40 L106 51 L122 54 L122 66 L106 69 L101 80 L111 93 L103 101 L90 91 L79 96 L76 112 L54 112 L51 96 L40 91 L27 101 L19 93 L29 80 L24 69 L8 66 L8 54 L24 51 L29 40 L19 27 L27 19 L40 29 L51 24 L54 8Z" fill="#ffd23f" stroke="#141414" stroke-width="5" stroke-linejoin="round" transform="translate(0 4)"/>
+        <circle cx="65" cy="60" r="26" fill="#f4f0e8" stroke="#141414" stroke-width="5"/>
+        <circle cx="56" cy="56" r="4" fill="#141414"/><circle cx="74" cy="56" r="4" fill="#141414"/>
+        <path d="M54 68 Q65 78 76 68" fill="none" stroke="#141414" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- CH 5 · Migration (counter) -->
+  <section id="chMig">
+    <div class="eyebrow" data-fade>Chapter V · Jira Server 7.9.2 to Cloud</div>
+    <h1 class="kinetic" data-split data-detail="dmigrate">Move it carefully.</h1>
+    <p class="sub" data-fade>Staggered batches, JCMA, and verification after every move. Minimal discrepancies, fewer plugins, lower cost.</p>
+    <div class="stats">
+      <div class="stat">
+        <div class="num" data-count="1,50,000" data-suffix="+"></div>
+        <div class="label">Issues migrated</div>
+      </div>
+      <div class="stat">
+        <div class="num" data-count="70" data-suffix="+"></div>
+        <div class="label">Projects</div>
+      </div>
+    </div>
+
+    <!-- cartoon: box with legs -->
+    <div class="toon" data-toon="box" style="bottom:16%; right:8%;">
+      <svg width="130" height="130" viewBox="0 0 130 130">
+        <path d="M22 40 L65 20 L108 40 L108 92 L65 112 L22 92Z" fill="#d9a066" stroke="#141414" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M22 40 L65 60 L108 40 M65 60 V112" fill="none" stroke="#141414" stroke-width="5" stroke-linejoin="round"/>
+        <rect x="52" y="30" width="26" height="14" rx="3" fill="#f4f0e8" stroke="#141414" stroke-width="3.5" transform="rotate(8 65 37)"/>
+        <circle cx="45" cy="76" r="4" fill="#141414"/><circle cx="85" cy="76" r="4" fill="#141414"/>
+        <path d="M42 88 Q65 100 88 88" fill="none" stroke="#141414" stroke-width="4" stroke-linecap="round" transform="translate(0 -4)"/>
+        <path d="M44 112 V124 M86 112 V124" stroke="#141414" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- CH 6 · AI (counter) -->
+  <section id="chAi">
+    <div class="eyebrow" data-fade>Chapter VI · RAG · FAISS · MCP</div>
+    <h1 class="kinetic" data-split data-detail="dai">Then came AI.</h1>
+    <p class="sub" data-fade>A knowledge assistant that answers from the documents instead of guessing.</p>
+    <div class="stats">
+      <div class="stat">
+        <div class="num" data-count="41,000"></div>
+        <div class="label">Documents, roughly, searchable</div>
+      </div>
+    </div>
+
+    <!-- cartoon: friendly robot -->
+    <div class="toon" data-toon="robot" style="top:18%; right:10%;">
+      <svg width="120" height="140" viewBox="0 0 120 140">
+        <path d="M60 6 V24" stroke="#141414" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="60" cy="8" r="7" fill="#ff5d2e" stroke="#141414" stroke-width="4"/>
+        <rect x="16" y="24" width="88" height="70" rx="18" fill="#2fd38b" stroke="#141414" stroke-width="5"/>
+        <circle cx="42" cy="56" r="11" fill="#fff" stroke="#141414" stroke-width="4"/>
+        <circle cx="78" cy="56" r="11" fill="#fff" stroke="#141414" stroke-width="4"/>
+        <circle class="pupil" cx="42" cy="58" r="4.5" fill="#141414"/><circle class="pupil" cx="78" cy="58" r="4.5" fill="#141414"/>
+        <path d="M44 78 H76" stroke="#141414" stroke-width="5" stroke-linecap="round"/>
+        <rect x="30" y="100" width="60" height="30" rx="8" fill="#ffd23f" stroke="#141414" stroke-width="5"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- CH 7 · Off the trail + common thread -->
+  <section id="chTrail">
+    <div class="eyebrow" data-fade>Chapter VII · The common thread</div>
+    <h1 class="kinetic" data-split data-detail="dtrail">Understand. Improve. Build.</h1>
+    <p class="sub" data-fade>Away from the keyboard: fitness, sport and treks. Same habit, different terrain.</p>
+
+    <!-- cartoon: mountain with a sun -->
+    <div class="toon" data-toon="mountain" style="top:20%; right:9%;">
+      <svg width="150" height="120" viewBox="0 0 150 120">
+        <circle cx="112" cy="26" r="16" fill="#ffd23f" stroke="#141414" stroke-width="5"/>
+        <path d="M8 108 L58 28 L84 66 L100 48 L142 108Z" fill="#2fd38b" stroke="#141414" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M44 50 L58 28 L72 50 L64 46 L58 52 L52 46Z" fill="#fff" stroke="#141414" stroke-width="3.5" stroke-linejoin="round"/>
+        <circle cx="54" cy="84" r="3.5" fill="#141414"/><circle cx="72" cy="84" r="3.5" fill="#141414"/>
+        <path d="M54 94 Q63 101 72 94" fill="none" stroke="#141414" stroke-width="3.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact">
+    <div class="eyebrow" data-fade>Let's talk</div>
+    <h1 class="kinetic" data-split data-boing>Say hello.</h1>
+    <div class="links" data-fade>
+      <a href="mailto:your-email@example.com">Email</a>
+      <a href="https://www.linkedin.com/" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="https://github.com/" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <div class="hint" data-fade>&copy; 2026 Vishnu · built as a scrolling story</div>
+  </section>
+
+  <!-- DETAIL PANEL -->
+  <div id="detail-scrim"></div>
+  <aside id="detail" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <div class="d-doodles doodle-host" id="dDoodles" aria-hidden="true"></div>
+    <div class="d-head">
+      <button class="d-back" id="dBack" type="button">&larr; Back</button>
+      <span class="d-num" id="dNum"></span>
+    </div>
+    <div class="d-body" id="dBody" data-lenis-prevent></div>
+  </aside>
+
+  <!-- SCRIPTS -->
+  <script src="lib/gsap.min.js"></script>
+  <script src="lib/ScrollTrigger.min.js"></script>
+  <script src="lib/lenis.min.js"></script>
+  <script>
+  (function () {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    gsap.registerPlugin(ScrollTrigger);
+
+    /* ---- momentum smooth scroll ---- */
+    let lenis = null;
+    if (!reduce && window.Lenis) {
+      lenis = new Lenis({ duration: 1.15, smoothWheel: true,
+        easing: (t)=>Math.min(1,1.001-Math.pow(2,-10*t)) });
+      lenis.on("scroll", ScrollTrigger.update);
+      gsap.ticker.add((t)=>lenis.raf(t*1000));
+      gsap.ticker.lagSmoothing(0);
+    }
+
+    /* ---- progress rail ---- */
+    const rail = document.getElementById("rail");
+    ScrollTrigger.create({ start: 0, end: "max",
+      onUpdate: (self)=>{ rail.style.width = (self.progress*100).toFixed(2) + "%"; } });
+
+    /* ======================================================
+       SPRINGY ENTRANCE — exaggerated bounce + squash/stretch
+       Headlines split to WORDS (clip) → LETTERS (hover physics)
+       ====================================================== */
+
+    // -- Hero: split each row's text into letters, launch rows up elastic --
+    document.querySelectorAll("#heroType .row > span").forEach((span)=> splitLetters(span));
+    const heroRows = document.querySelectorAll("#heroType .row > span");
+    gsap.set(heroRows, { yPercent: 130, scaleY: 1.4, scaleX: 0.85 });
+    gsap.timeline({ delay: 0.2 })
+      .to(heroRows, { yPercent: 0, duration: 1.0, stagger: 0.1, ease: "elastic.out(1, 0.45)" }, 0)
+      .to(heroRows, { scaleY: 1, scaleX: 1, duration: 0.9, stagger: 0.1, ease: "elastic.out(1, 0.4)",
+        onComplete: ()=>{
+          document.querySelectorAll("#heroType .row").forEach((r)=>r.classList.add("live")); // lift mask: no clipping on hover
+          startIdle(document.querySelectorAll("#heroType .ltr"));
+        } }, 0.08);
+
+    /* ---- kinetic headlines: words BOING in on scroll, then letters go live ---- */
+    document.querySelectorAll("[data-split]").forEach((el)=>{
+      wrapWords(el);
+      const inners = el.querySelectorAll(".w > span");
+      inners.forEach((span)=> splitLetters(span));   // letters live inside each word's clip-span
+      gsap.set(inners, { yPercent: 135, scaleY: 1.45, scaleX: 0.8, rotation: 6 });
+      ScrollTrigger.create({
+        trigger: el, start: "top 84%", once: true,
+        onEnter: ()=>gsap.timeline({ onComplete: ()=> el.querySelectorAll(".w").forEach((w)=>w.classList.add("live")) })
+          .to(inners, { yPercent: 0, rotation: 0, duration: reduce?0.01:1.0,
+                       stagger: 0.09, ease: "elastic.out(1, 0.4)" }, 0)
+          .to(inners, { scaleY: 1, scaleX: 1, duration: reduce?0.01:0.85,
+                       stagger: 0.09, ease: "elastic.out(1, 0.5)" }, 0.06)
+      });
+    });
+
+    /* ---- split a text-only span into per-letter .ltr spans (spaces preserved) ---- */
+    function splitLetters(span){
+      const text = span.textContent;
+      span.textContent = "";
+      for (const ch of text){
+        if (ch === " "){ span.appendChild(document.createTextNode("\u00A0")); continue; }
+        const l = document.createElement("span"); l.className = "ltr"; l.textContent = ch;
+        span.appendChild(l);
+      }
+    }
+
+    function wrapWords(el){
+      const nodes = Array.from(el.childNodes);
+      el.innerHTML = "";
+      nodes.forEach((node)=>{
+        if (node.nodeType === 3) {
+          node.textContent.split(/(\s+)/).forEach((tok)=>{
+            if (tok.trim()==="") { el.appendChild(document.createTextNode(tok)); return; }
+            el.appendChild(makeWord(tok));
+          });
+        } else if (node.nodeType === 1) {
+          const w = document.createElement("span"); w.className="w";
+          const inner = document.createElement("span");
+          inner.appendChild(node.cloneNode(true));
+          w.appendChild(inner); el.appendChild(w);
+          el.appendChild(document.createTextNode(" "));
+        }
+      });
+    }
+    function makeWord(text){
+      const w = document.createElement("span"); w.className="w";
+      const s = document.createElement("span"); s.textContent = text;
+      w.appendChild(s); return w;
+    }
+
+    /* ======================================================
+       LIVE TEXT — cursor-proximity letter physics (the whole
+       page's headlines react as the mouse passes over them)
+       ====================================================== */
+    const RADIUS = 150;     // px of influence around the cursor
+    const LIFT   = -34;     // how high a letter jumps at the cursor center
+    let letters = [];
+    function refreshLetters(){
+      letters = Array.from(document.querySelectorAll(".ltr")).map((el)=>({
+        el,
+        qx: gsap.quickTo(el,"y",       {duration:0.5,ease:"elastic.out(1,0.5)"}),
+        qr: gsap.quickTo(el,"rotation",{duration:0.5,ease:"elastic.out(1,0.5)"}),
+        qs: gsap.quickTo(el,"scaleY",  {duration:0.5,ease:"elastic.out(1,0.5)"})
+      }));
+    }
+    if (!reduce){
+      let mx=-9999, my=-9999, raf=null;
+      window.addEventListener("mousemove",(e)=>{ mx=e.clientX; my=e.clientY; if(!raf) raf=requestAnimationFrame(tick); },{passive:true});
+      window.addEventListener("mouseleave",()=>{ mx=-9999; my=-9999; if(!raf) raf=requestAnimationFrame(tick); });
+      function tick(){
+        raf=null;
+        for (const L of letters){
+          const r = L.el.getBoundingClientRect();
+          if (r.width===0) continue;
+          const cx = r.left + r.width/2, cy = r.top + r.height/2;
+          const d = Math.hypot(mx-cx, my-cy);
+          if (d < RADIUS){
+            const f = 1 - d/RADIUS;              // 1 at cursor, 0 at edge
+            L.qx(LIFT * f);
+            L.qr((mx<cx?-1:1) * 12 * f);
+            L.qs(1 + 0.35*f);
+          } else {
+            L.qx(0); L.qr(0); L.qs(1);
+          }
+        }
+      }
+      refreshLetters();
+      setTimeout(refreshLetters, 1500);   // re-collect after headlines finish entering
+      window.addEventListener("resize", refreshLetters);
+    }
+
+    /* ======================================================
+       AMBIENT IDLE — hero letters breathe so the loaded page
+       is alive even before you scroll or move the mouse
+       ====================================================== */
+    function startIdle(nodes){
+      if (reduce) return;
+      nodes.forEach((n, i)=>{
+        // use yPercent for idle so it sums with (not fights) the cursor-physics `y`
+        gsap.to(n, { yPercent: -9, duration: 1.6 + (i%5)*0.12, delay: i*0.04,
+          yoyo:true, repeat:-1, ease:"sine.inOut" });
+      });
+    }
+
+    /* ======================================================
+       DOODLES — Google-doodle / loading-spinner style vector art.
+       Self-drawing squiggles, orbiting dots, arc spinners, bouncing
+       loader dots, pulsing rings. Same palette, drawn behind the type.
+       ====================================================== */
+    function makeDoodles(host, inPanel){
+      if (!host) return;
+      const C = { ink:"#141414", org:"#ff5d2e", yel:"#ffd23f", grn:"#2fd38b" };
+      const NS = "http://www.w3.org/2000/svg";
+      const mk = (html, css)=>{ const d=document.createElement("div"); d.className="d";
+        d.style.cssText=css; d.innerHTML=html; host.appendChild(d); return d; };
+
+      // 1. self-drawing squiggle (stroke draws, then erases, loops)
+      const squig = (css, col, w)=> {
+        const d = mk(`<svg width="${w}" height="${w*0.35}" viewBox="0 0 200 70">
+          <path class="stroke" pathLength="1" stroke="${col}" stroke-width="9"
+            d="M6 40 C26 4 46 4 66 36 S106 68 126 34 S170 4 194 36"/></svg>`, css);
+        return d;
+      };
+      // 2. Google-style arc spinner
+      const arc = (css, col, s)=> mk(`<svg width="${s}" height="${s}" viewBox="0 0 50 50">
+          <circle class="stroke" cx="25" cy="25" r="20" stroke="${col}" stroke-width="6" pathLength="1"/></svg>`, css);
+      // 3. four loader dots that bounce in sequence (the classic loading bounce)
+      const dots = (css)=> mk(`<svg width="150" height="60" viewBox="0 0 150 60">
+          ${[C.org,C.yel,C.grn,C.ink].map((c,i)=>`<circle class="ld" cx="${20+i*37}" cy="40" r="11" fill="${c}"/>`).join("")}</svg>`, css);
+      // 4. orbiting dots around a ring
+      const orbit = (css, s)=> mk(`<svg width="${s}" height="${s}" viewBox="0 0 100 100">
+          <circle class="stroke" cx="50" cy="50" r="34" stroke="${C.ink}" stroke-width="3" stroke-dasharray="2 9" opacity=".5"/>
+          <g class="orb"><circle cx="50" cy="16" r="9" fill="${C.org}"/><circle cx="84" cy="50" r="7" fill="${C.yel}"/>
+          <circle cx="16" cy="50" r="6" fill="${C.grn}"/></g></svg>`, css);
+      // 5. pulsing ring
+      const ring = (css, col, s)=> mk(`<svg width="${s}" height="${s}" viewBox="0 0 60 60">
+          <circle class="stroke pr" cx="30" cy="30" r="22" stroke="${col}" stroke-width="5"/></svg>`, css);
+      // 6. plus / sparkle that spins
+      const plus = (css, col, s)=> mk(`<svg width="${s}" height="${s}" viewBox="0 0 40 40">
+          <path class="stroke" stroke="${col}" stroke-width="7" d="M20 4 V36 M4 20 H36"/></svg>`, css);
+      // 7. zigzag
+      const zig = (css, col, w)=> mk(`<svg width="${w}" height="${w*0.3}" viewBox="0 0 120 36">
+          <path class="stroke" pathLength="1" stroke="${col}" stroke-width="8" d="M6 30 L26 6 L46 30 L66 6 L86 30 L106 6"/></svg>`, css);
+      // 8. wobbly triangle confetti
+      const tri = (css, col, s)=> mk(`<svg width="${s}" height="${s}" viewBox="0 0 40 40">
+          <path d="M20 5 L36 33 L4 33Z" fill="${col}" stroke="${C.ink}" stroke-width="3.5" stroke-linejoin="round"/></svg>`, css);
+
+      const items = inPanel ? [
+        squig("top:1%;  left:48%;", C.org, 150),
+        arc  ("top:14%; left:84%;", C.ink, 44),
+        dots ("top:88%; left:26%;"),
+        orbit("top:74%; left:66%;", 90),
+        ring ("top:82%; left:8%;",  C.grn, 40),
+        plus ("top:44%; left:92%;", C.org, 26),
+        zig  ("top:93%; left:62%;", C.yel, 100),
+        tri  ("top:60%; left:93%;", C.yel, 30)
+      ] : [
+        squig("top:9%;  left:38%;", C.org, 230),
+        squig("top:62%; left:44%;", C.grn, 200),
+        squig("top:93%; left:42%;", C.yel, 190),
+        arc  ("top:14%; left:66%;", C.ink, 64),
+        arc  ("top:70%; left:78%;", C.org, 52),
+        dots ("top:84%; left:58%;"),
+        orbit("top:40%; left:84%;", 120),
+        orbit("top:52%; left:3%;",  92),
+        ring ("top:30%; left:30%;", C.grn, 54),
+        ring ("top:88%; left:32%;", C.org, 44),
+        plus ("top:24%; left:52%;", C.ink, 34),
+        plus ("top:58%; left:62%;", C.org, 28),
+        zig  ("top:46%; left:22%;", C.yel, 130),
+        zig  ("top:92%; left:80%;", C.ink, 110),
+        tri  ("top:18%; left:90%;", C.yel, 38),
+        tri  ("top:76%; left:26%;", C.grn, 34)
+      ];
+
+      if (reduce) return;
+
+      items.forEach((d, i)=>{
+        // fade in staggered after load
+        gsap.fromTo(d, { opacity:0, scale:0.2 }, { opacity:1, scale:1, duration:1.1,
+          delay:0.6+i*0.08, ease:"elastic.out(1,0.5)" });
+
+        // slow scroll parallax at differing speeds (some up, some down)
+        // (body is only viewport-tall, so scrub against the real document scroll range)
+        if (!inPanel) gsap.to(d, { y: (i%2?-1:1) * (80 + (i%4)*60), ease:"none",
+          scrollTrigger:{ start:0, end:"max", scrub:1 + (i%3)*0.4 } });
+
+        // gentle drift so they're never still
+        gsap.to(d, { x:(i%2?14:-14), rotation:(i%2?10:-10), duration:3+(i%5)*0.6,
+          yoyo:true, repeat:-1, ease:"sine.inOut" });
+
+        // per-type motion
+        d.querySelectorAll("path[pathLength]").forEach((p)=>{
+          p.style.strokeDasharray = "1"; p.style.strokeDashoffset = "1";
+          gsap.timeline({ repeat:-1, repeatDelay:0.4, delay:i*0.25 })
+            .to(p, { strokeDashoffset:0, duration:1.6, ease:"power2.inOut" })
+            .to(p, { strokeDashoffset:-1, duration:1.6, ease:"power2.inOut" }, "+=0.5");
+        });
+        d.querySelectorAll("circle[pathLength]").forEach((c)=>{   // Google-style spinner
+          c.style.strokeDasharray = "0.25 0.75";
+          gsap.to(c, { strokeDashoffset:-1, duration:1.4, repeat:-1, ease:"none" });
+          gsap.to(c, { rotation:360, svgOrigin:"25 25", duration:2.4, repeat:-1, ease:"none" });
+        });
+        d.querySelectorAll(".ld").forEach((c, k)=>{               // bouncing loader dots
+          gsap.to(c, { y:-26, duration:0.45, delay:k*0.14, yoyo:true, repeat:-1,
+            ease:"power2.out", repeatDelay:0.25 });
+        });
+        d.querySelectorAll(".orb").forEach((g)=>{
+          gsap.to(g, { rotation:360, svgOrigin:"50 50", duration:7, repeat:-1, ease:"none" });
+        });
+        d.querySelectorAll(".pr").forEach((c)=>{
+          gsap.to(c, { scale:1.35, opacity:0.15, svgOrigin:"30 30", duration:1.5, repeat:-1, ease:"power1.out" });
+        });
+        const pl = d.querySelector("svg path[d='M20 4 V36 M4 20 H36']");
+        if (pl) gsap.to(pl, { rotation:360, svgOrigin:"20 20", duration:5, repeat:-1, ease:"elastic.inOut(1,0.6)" });
+      });
+
+      // doodles shy away from the cursor a little (playful, not distracting)
+      window.addEventListener("mousemove", (e)=>{
+        host.querySelectorAll(".d").forEach((d, i)=>{
+          const r = d.getBoundingClientRect();
+          const dx = (r.left+r.width/2) - e.clientX, dy = (r.top+r.height/2) - e.clientY;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 160) gsap.to(d, { scale: 1 + (1 - dist/160)*0.35, duration:0.4, overwrite:"auto", ease:"power2.out" });
+          else gsap.to(d, { scale:1, duration:0.6, overwrite:"auto" });
+        });
+      }, { passive:true });
+    }
+    makeDoodles(document.getElementById("doodles"), false);
+    makeDoodles(document.getElementById("dDoodles"), true);   // same animated vectors inside the story panel
+
+    /* ======================================================
+       DETAIL PANEL — click a chapter headline (or its Read button)
+       to slide in the full story. Back button, Esc, scrim click and
+       the browser Back button all return to the main page.
+       ====================================================== */
+    const DETAILS = {
+      d2018: { n:"I", tag:"2018 · NIE Mysuru", title:"It wasn't planned", chips:["Electronics & Comm","9.2 CGPA","NIE Mysuru"],
+        body:"<p>If someone had told me in 2018 that I'd be building AI assistants, automating security tests, working with distributed systems, and migrating a Jira instance with over <strong>1.5 lakh issues</strong>, I'm not sure I'd have believed them.</p><p>Back then I was just starting my engineering journey at <strong>NIE Mysuru</strong>, studying Electronics & Communication. Four years later I graduated with a <strong>9.2 CGPA</strong> and somehow found myself heading into software engineering.</p>" },
+      dota: { n:"II", tag:"Aug 2022 · Thales India", title:"Over the air", chips:["Graduate Engineer Trainee","OTA updates","Field systems"],
+        body:"<p>I joined Thales India as a <strong>Graduate Engineer Trainee</strong>, and that's where the real learning began. My early work involved software and configuration updates for systems deployed in the field.</p><p>I built an <strong>Over-the-Air (OTA) update mechanism</strong> that reduced the manual effort required from field technicians. It was my first taste of software solving practical problems outside the dev environment: a solution isn't useful just because the code works, it's useful because it makes somebody else's job easier. That idea stuck with me.</p>" },
+      dauto: { n:"III", tag:"The rabbit hole", title:"Automate everything", chips:["Python","Behave","Cucumber","Jira Xray","SSH / LRUs"],
+        body:"<p>As I got comfortable with development, I started chasing automation: repetitive steps, manual interactions, a lot of waiting around. <strong>Python</strong> became my go-to for building automation frameworks.</p><p>With <strong>Behave, Cucumber and Jira Xray</strong> I made test execution organised and repeatable, then built a <strong>one-click framework</strong> that ran end-to-end suites across configurable lab environments.</p><p>The trickiest challenge was automating security tests for components called <strong>LRUs</strong>, driven over SSH and local sessions. Getting the interactions reliable took work, but a process that took <strong>weeks</strong> dropped to <strong>hours</strong>. That's what I enjoy most: find something that takes an unreasonable amount of time and make it simpler.</p>" },
+      dpipe: { n:"IV", tag:"Infrastructure & DevOps", title:"Pipelines & DevOps", chips:["SPARC","Kafka","Elasticsearch","NumPy / pandas","Jenkins","Docker"],
+        body:"<p>Solving one problem introduces you to five more, so my work expanded into <strong>performance monitoring, data pipelines and DevOps</strong>.</p><p>On <strong>SPARC</strong> I collected and analysed metrics from distributed systems, used <strong>Kafka & Kafka Connectors</strong> to make ingestion into <strong>Elasticsearch</strong> reliable, and wrote <strong>NumPy / pandas</strong> tools to flag risky CPU and memory utilisation patterns.</p><p>Alongside that: <strong>Jenkins</strong> pipelines, <strong>Docker</strong> containers, repository management, chasing down broken CI/CD runs, and moving repos from <strong>Bitbucket to GitLab</strong> with minimal disruption.</p>" },
+      dmigrate: { n:"V", tag:"Jira Server 7.9.2 → Cloud", title:"Move it carefully", chips:["70+ projects","1.5L+ issues","JCMA","Staggered","Plugin cleanup"],
+        body:"<p>Migrating an old Jira Server <strong>7.9.2</strong> to Cloud sounds simple: move the data, import, verify, done. Except it's enterprise software, so it's rarely that simple.</p><p>This wasn't a small instance: <strong>70+ projects</strong> and <strong>over 1.5 lakh issues</strong> with years of history and dependencies. We moved server data to an intermediate data centre, then used the <strong>Jira Cloud Migration Assistant (JCMA)</strong> in staggered stages, coordinating what moved, with post-migration verification that data was consistent and projects were usable.</p><p>Then the plugin problem: revisiting dependencies, trimming overlap, bringing down cost while keeping the functionality teams still needed. The goal was to move an established working environment to a new platform with <strong>minimal discrepancies</strong>, and we did.</p>" },
+      dai: { n:"VI", tag:"And then came AI", title:"Then came AI", chips:["RAG","Semantic search","FAISS","sentence-transformers","PostgreSQL","MCP"],
+        body:"<p>Having already lived in automation, infra and workflows, applying AI felt like a natural next door. I started experimenting with <strong>retrieval-augmented generation (RAG)</strong> and <strong>semantic search</strong>.</p><p>First build: finding <strong>similar Jira tickets</strong> by meaning rather than keywords, which helps with triage and duplicate detection. Then a bigger problem: an <strong>enterprise knowledge assistant</strong> over approximately <strong>41,000 documents and PDFs</strong>.</p><p>I used <strong>FAISS + sentence-transformers</strong> for retrieval, <strong>PostgreSQL</strong> for storage, asynchronous ingestion for processing, and <strong>MCP integration</strong> for AI-driven access across Confluence, Jira and CI/CD. It pulled together everything I'd been learning for years, so it didn't feel like starting from scratch.</p>" },
+      dtrail: { n:"VII", tag:"Away from the keyboard", title:"Fitness, sport & trek", chips:["Fitness","Sports","Trekking"],
+        body:"<p>When I'm not debugging pipelines, I'm chasing a different kind of challenge. Staying active keeps me sharp and sane.</p><p>I like <strong>fitness</strong>, <strong>sports</strong>, and <strong>trekking</strong>. Getting outdoors and away from the screen is as much a part of the rhythm as the work itself.</p>" }
+    };
+
+    const dPanel = document.getElementById("detail"), dScrim = document.getElementById("detail-scrim");
+    const dBody = document.getElementById("dBody"), dNum = document.getElementById("dNum"), dBack = document.getElementById("dBack");
+    let dOpen = false, lastFocus = null;
+
+    function openUI(key){
+      const d = DETAILS[key]; if (!d) return;
+      dBody.innerHTML = "";
+      const tag = document.createElement("div"); tag.className = "d-tag"; tag.textContent = d.tag;
+      const h = document.createElement("h2"); h.className = "d-title"; h.id = "dTitle"; h.textContent = d.title;
+      const body = document.createElement("div"); body.innerHTML = d.body;   // trusted, authored in this file
+      const chips = document.createElement("div"); chips.className = "d-chips";
+      d.chips.forEach((c)=>{ const s=document.createElement("span"); s.textContent=c; chips.appendChild(s); });
+      dBody.append(tag, h, body, chips);
+      dBody.scrollTop = 0;
+      dNum.textContent = "CHAPTER " + d.n;
+      lastFocus = document.activeElement;
+      dOpen = true;
+      dPanel.classList.add("open"); dScrim.classList.add("open"); dPanel.setAttribute("aria-hidden","false");
+      if (lenis) lenis.stop(); else document.documentElement.style.overflow = "hidden";
+      if (!reduce) gsap.fromTo(dBody.children, { y: 36, opacity: 0, scaleY: 1.12 },
+        { y: 0, opacity: 1, scaleY: 1, duration: 0.9, stagger: 0.08, delay: 0.18, ease: "elastic.out(1,0.55)" });
+      setTimeout(()=>dBack.focus({ preventScroll:true }), 60);
+    }
+    function closeUI(){
+      if (!dOpen) return;
+      dOpen = false;
+      dPanel.classList.remove("open"); dScrim.classList.remove("open"); dPanel.setAttribute("aria-hidden","true");
+      if (lenis) lenis.start(); else document.documentElement.style.overflow = "";
+      if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll:true });
+    }
+    function openDetail(key){
+      openUI(key);
+      history.pushState({ d: key }, "", "#" + key);       // so the browser Back button returns too
+    }
+    function backFromDetail(){
+      if (history.state && history.state.d) history.back(); // popstate runs closeUI
+      else closeUI();
+    }
+    window.addEventListener("popstate", ()=>{
+      if (history.state && history.state.d) openUI(history.state.d); else closeUI();
+    });
+    dBack.addEventListener("click", backFromDetail);
+    dScrim.addEventListener("click", backFromDetail);
+    window.addEventListener("keydown", (e)=>{
+      if (!dOpen) return;
+      if (e.key === "Escape") backFromDetail();
+      if (e.key === "Tab") { e.preventDefault(); dBack.focus(); }   // keep focus inside the dialog (only one control)
+    });
+
+    document.querySelectorAll("[data-detail]").forEach((h1)=>{
+      const key = h1.dataset.detail;
+      h1.setAttribute("role", "button"); h1.tabIndex = 0;
+      h1.addEventListener("click", ()=>{
+        if (!reduce) {   // quick boing, then open
+          gsap.fromTo(h1.querySelectorAll(".ltr"), { scaleY: 1.4, scaleX: 0.78 },
+            { scaleY: 1, scaleX: 1, duration: 0.7, stagger: 0.012, ease: "elastic.out(1,0.35)" });
+          setTimeout(()=>openDetail(key), 260);
+        } else openDetail(key);
+      });
+      h1.addEventListener("keydown", (e)=>{ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(key); } });
+      // visible button for touch + discoverability
+      const sub = h1.parentElement.querySelector(".sub");
+      if (sub){
+        const b = document.createElement("button"); b.type = "button"; b.className = "more";
+        b.textContent = "Read the story →";
+        b.addEventListener("click", ()=>openDetail(key));
+        sub.insertAdjacentElement("afterend", b);
+        gsap.set(b, { y: 24, opacity: 0 });
+        ScrollTrigger.create({ trigger: b, start: "top 92%", once: true,
+          onEnter: ()=>gsap.to(b, { y:0, opacity:1, duration: reduce?0.01:0.9, ease:"elastic.out(1,0.5)" }) });
+      }
+    });
+    // deep link: #dai etc. opens that chapter's panel on load
+    if (location.hash && DETAILS[location.hash.slice(1)]) {
+      const k = location.hash.slice(1);
+      history.replaceState(null, "", location.pathname);   // base entry, so Back closes the panel instead of leaving
+      dPanel.style.transition = "none";            // deep link: appear in place, no slide
+      openDetail(k);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{ dPanel.style.transition = ""; }));
+    }
+
+    /* ---- click-to-boing on a tagged headline ---- */
+    document.querySelectorAll("[data-boing]").forEach((el)=>{
+      el.style.cursor = "pointer";
+      el.addEventListener("click", ()=>{
+        if(reduce) return;
+        const ls = el.querySelectorAll(".ltr");
+        gsap.fromTo(ls,
+          { scaleY: 1.5, scaleX: 0.72, y: -14 },
+          { scaleY: 1, scaleX: 1, y: 0, duration: 1.1, stagger: 0.02, ease: "elastic.out(1, 0.3)" });
+      });
+    });
+
+    /* ---- simple fades ---- */
+    document.querySelectorAll("[data-fade]").forEach((el)=>{
+      gsap.set(el, { y: 24, opacity: 0 });
+      ScrollTrigger.create({ trigger: el, start: "top 88%",
+        onEnter: ()=>gsap.to(el, { y:0, opacity:1, duration: reduce?0.01:0.8, ease:"power3.out" }) });
+    });
+
+    /* ---- slot-machine counters (springy) ---- */
+    document.querySelectorAll("[data-count]").forEach((el)=>{
+      const target = String(el.dataset.count);
+      const suffix = el.dataset.suffix || "";
+      el.innerHTML = "";
+      const reels = [];
+      for (const ch of target) {
+        if (!/\d/.test(ch)) { const sep=document.createElement("span"); sep.textContent=ch; el.appendChild(sep); continue; }
+        const reel=document.createElement("span"); reel.className="reel";
+        const strip=document.createElement("span"); strip.className="strip";
+        for (let i=0;i<=9;i++){ const d=document.createElement("span"); d.textContent=i; strip.appendChild(d); }
+        reel.appendChild(strip); el.appendChild(reel);
+        reels.push({ strip, digit: parseInt(ch,10) });
+      }
+      if (suffix){ const sfx=document.createElement("span"); sfx.textContent=suffix; sfx.style.opacity=.5; el.appendChild(sfx); }
+      ScrollTrigger.create({ trigger: el, start: "top 80%", once: true,
+        onEnter: ()=>reels.forEach((r,i)=>gsap.fromTo(r.strip, { yPercent: 0 },
+          { yPercent: -(r.digit*10), duration: reduce?0.01:1.5 + i*0.15, ease: "elastic.out(1, 0.55)" })) });
+    });
+
+    /* ---- sticker idle wobble + scroll drift ---- */
+    ["st1","st2"].forEach((id, i)=>{
+      const s=document.getElementById(id); if(!s) return;
+      if(!reduce) gsap.to(s, { rotation: i?-7:7, y:"+=10", duration: 2.0+i*0.3,
+        yoyo:true, repeat:-1, ease:"sine.inOut" });
+      gsap.to(s, { yPercent: i?-70:50, ease:"none",
+        scrollTrigger:{ trigger:"#hero", start:"top top", end:"bottom top", scrub:true } });
+    });
+
+    /* ======================================================
+       CARTOON CHARACTERS — continuous spring bounce + click
+       ====================================================== */
+    document.querySelectorAll(".toon").forEach((t, i)=>{
+      if(!reduce){
+        // perpetual squash-bounce, each a bit out of phase
+        gsap.to(t, { y:"-=22", duration: 0.9+i*0.12, yoyo:true, repeat:-1, ease:"sine.inOut", delay:i*0.2 });
+        gsap.to(t, { rotation: i%2? 8:-8, duration: 1.7+i*0.2, yoyo:true, repeat:-1, ease:"sine.inOut" });
+        // gentle scroll parallax
+        gsap.to(t, { yPercent: (i%2?40:-40), ease:"none",
+          scrollTrigger:{ trigger: t.closest("section"), start:"top bottom", end:"bottom top", scrub:true } });
+      }
+      // click => big elastic boing
+      t.addEventListener("click", ()=>{
+        if(reduce) return;
+        gsap.fromTo(t, { scale: 1.35 }, { scale: 1, duration: 1.1, ease:"elastic.out(1, 0.25)" });
+      });
+      // googly-eye tracking for the blob
+      if ((t.dataset.toon === "blob" || t.dataset.toon === "robot") && !reduce){
+        const pupils = t.querySelectorAll(".pupil");
+        window.addEventListener("mousemove", (e)=>{
+          const r = t.getBoundingClientRect();
+          const dx = (e.clientX - (r.left+r.width/2)) / window.innerWidth;
+          const dy = (e.clientY - (r.top+r.height/2)) / window.innerHeight;
+          gsap.to(pupils, { x: dx*6, y: dy*6, duration:0.4, ease:"power2.out" });
+        }, { passive:true });
+      }
+    });
+  })();
+  </script>
+</body>
+</html>
